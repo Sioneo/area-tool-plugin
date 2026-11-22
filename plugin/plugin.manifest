@@ -1,0 +1,8 @@
+{
+  "id": "$jiuru36.area.duplicator.tool.manifest00",
+  "version": 1,
+  "thumbnail": "./assets/icon-32.png",
+  "title": "Jiuru's Area Duplicator Tool[zh]九如的区域复制工具",
+  "author": "Jiuru",
+  "text": "Version 0.1-alpha(Initial Update) Nov 15th, 2026.\nJiuru's Area Duplicator Tool (ADT) is open-source theotown plugin, using MIT license.\nContact me at jiurumeow@zohomail.cn\nLearn more about it at https://9rm.uk/theotown/adt-plugin/"
+}

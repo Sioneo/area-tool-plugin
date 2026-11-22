@@ -1,0 +1,18 @@
+[
+  {
+    "id": "jiuru36.area.duplicator.tool.category.main00",
+    "type": "category",
+    "title": "Jiuru's ADT",
+    "ordinal": 0,
+    "frames": [{"bmp": "./assets/icon-32.png"}]
+  },
+  {
+    "id": "jiuru36.area.duplicator.tool.lua.main00",
+    "type": "tool",
+    "category": "jiuru36.area.duplicator.tool.category.main00",
+    // "title": "Area Duplicator[zh]区域复制工具[zh-HK]區域複製工具[zh-TW]區域複製工具",
+    "title": "InDev[zh]开发中",
+    "script": "./main.lua",
+    "frames": [{"bmp": "./assets/icon-32.png"}]
+  }
+]
