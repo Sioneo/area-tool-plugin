@@ -1,0 +1,113 @@
+[
+  {
+    "id": "jiuru36.area.tool.locales.json00",
+    "type": "translation",
+    "*": {
+      "draft_jiuru36.area.tool.category.main_title": "Jiuru's Area Tool",
+      "draft_jiuru36.area.tool.lua.main_title": "Area Tool",
+      "draft_jiuru36.area.tool.lua.building.dropper_title": "Building Dropper", 
+
+      "jiuru36.area.tool.locales.main.label.add.a.vertex": "Add vertices",
+      "jiuru36.area.tool.locales.main.label.vertex.list": "Vertex List",
+      "jiuru36.area.tool.locales.main.label.view.stats": "View Stats",
+      "jiuru36.area.tool.locales.main.toast.new.vertex": "Added new vertex (%s, %s)",
+      "jiuru36.area.tool.locales.main.toast.max.vertex": "The vertex count has reached its limit (%s)",
+      "jiuru36.area.tool.locales.main.toast.remove.vertex": "Removed vertex (%s, %s)",
+      "jiuru36.area.tool.locales.main.dialog.title.vertex.list": "Vertices",
+
+      "jiuru36.area.tool.locales.main.dialog.title.area.stats": "Area Statistics",
+      "jiuru36.area.tool.locales.main.area.stats.total.tiles": "Total Tiles",
+      "jiuru36.area.tool.locales.main.area.stats.tile.has.building.count": "Building Covered Tiles",
+      "jiuru36.area.tool.locales.main.area.stats.total.buildings": "Total Buildings",
+      "jiuru36.area.tool.locales.main.area.stats.total.power.consumed": "Power Consumed",
+      "jiuru36.area.tool.locales.main.area.stats.total.power.generated": "Power Generated",
+      "jiuru36.area.tool.locales.main.area.stats.total.water.consumed": "Water Consumed",
+      "jiuru36.area.tool.locales.main.area.stats.total.water.generated": "Water Generated",
+      "jiuru36.area.tool.locales.main.area.stats.total.price": "Total Price",
+
+      "jiuru36.area.tool.locales.universe.label.ok": "OK",
+      "jiuru36.area.tool.locales.universe.label.confirm": "Confirm",
+      "jiuru36.area.tool.locales.universe.label.back": "Back",
+      "jiuru36.area.tool.locales.universe.label.help": "Help",
+      "jiuru36.area.tool.locales.universe.label.residential": "Residential",
+      "jiuru36.area.tool.locales.universe.label.commercial": "Commercial",
+      "jiuru36.area.tool.locales.universe.label.industrial": "Industrial",
+      "jiuru36.area.tool.locales.universe.label.residential.level.1": "Residential Level 1",
+      "jiuru36.area.tool.locales.universe.label.residential.level.2": "Residential Level 2",
+      "jiuru36.area.tool.locales.universe.label.residential.level.3": "Residential Level 3",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.1": "Commercial Level 1",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.2": "Commercial Level 2",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.3": "Commercial Level 3",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.1": "Industrial Level 1",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.2": "Industrial Level 2",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.3": "Industrial Level 3",
+
+      "jiuru36.area.tool.locales.building.dropper.dialog.title": "Building Stat"
+    },
+    "zh": {
+      "draft_jiuru36.area.tool.category.main_title": "九如的区域工具",
+      "draft_jiuru36.area.tool.lua.main_title": "区域工具",
+      "draft_jiuru36.area.tool.lua.building.dropper_title": "建筑滴管工具", 
+
+      "jiuru36.area.tool.locales.main.label.add.a.vertex": "添加顶点",
+      "jiuru36.area.tool.locales.main.label.vertex.list": "顶点列表",
+      "jiuru36.area.tool.locales.main.label.view.stats": "查看统计数据",
+      "jiuru36.area.tool.locales.main.toast.new.vertex": "添加了新的顶点 (%s, %s)",
+      "jiuru36.area.tool.locales.main.toast.max.vertex": "顶点数量达到上限 (%s)",
+      "jiuru36.area.tool.locales.main.toast.remove.vertex": "移除了顶点 (%s, %s)",
+      "jiuru36.area.tool.locales.main.dialog.title.vertex.list": "顶点列表",
+
+      "jiuru36.area.tool.locales.main.dialog.title.area.stats": "区域统计数据",
+      "jiuru36.area.tool.locales.main.area.stats.total.tiles": "总面积",
+      "jiuru36.area.tool.locales.main.area.stats.tile.has.building.count": "建成面积",
+      "jiuru36.area.tool.locales.main.area.stats.total.buildings": "建筑总数",
+      "jiuru36.area.tool.locales.main.area.stats.total.power.consumed": "总耗电量",
+      "jiuru36.area.tool.locales.main.area.stats.total.power.generated": "总发电量",
+      "jiuru36.area.tool.locales.main.area.stats.total.water.consumed": "总耗水量",
+      "jiuru36.area.tool.locales.main.area.stats.total.water.generated": "总供水量",
+      "jiuru36.area.tool.locales.main.area.stats.total.price": "总造价",
+
+      "jiuru36.area.tool.locales.universe.label.ok": "好",
+      "jiuru36.area.tool.locales.universe.label.confirm": "确定",
+      "jiuru36.area.tool.locales.universe.label.back": "返回",
+      "jiuru36.area.tool.locales.universe.label.help": "帮助",
+      "jiuru36.area.tool.locales.universe.label.residential": "住宅",
+      "jiuru36.area.tool.locales.universe.label.commercial": "商业",
+      "jiuru36.area.tool.locales.universe.label.industrial": "工业",
+      "jiuru36.area.tool.locales.universe.label.residential.level.1": "住宅 1 级",
+      "jiuru36.area.tool.locales.universe.label.residential.level.2": "住宅 2 级",
+      "jiuru36.area.tool.locales.universe.label.residential.level.3": "住宅 3 级",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.1": "商业 1 级",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.2": "商业 2 级",
+      "jiuru36.area.tool.locales.universe.label.commercial.level.3": "商业 3 级",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.1": "工业 1 级",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.2": "工业 2 级",
+      "jiuru36.area.tool.locales.universe.label.industrial.level.3": "工业 3 级",
+      "jiuru36.area.tool.locales.universe.label.others": "其他",
+
+      "jiuru36.area.tool.locales.building.dropper.dialog.title": "建筑数据"
+    },
+    "zh-HK": {
+      "jiuru36.area.tool.locales.main.label.add.a.vertex": "添加頂點",
+      "jiuru36.area.tool.locales.main.label.vertex.list": "頂點列表",
+      "jiuru36.area.tool.locales.main.toast.new.vertex": "已新增頂點 (%s, %s)",
+      "jiuru36.area.tool.locales.main.toast.max.vertex": "頂點數量已達上限 (%s)",
+      "jiuru36.area.tool.locales.main.toast.remove.vertex": "已移除頂點 (%s, %s)",
+      "jiuru36.area.tool.locales.main.dialog.title.vertex.list": "頂點列表",
+      "jiuru36.area.tool.locales.universe.label.ok": "好",
+      "jiuru36.area.tool.locales.universe.label.confirm": "確定",
+      "jiuru36.area.tool.locales.universe.label.back": "返回"
+    },
+    "zh-TW": {
+      "jiuru36.area.tool.locales.main.label.add.a.vertex": "新增頂點",
+      "jiuru36.area.tool.locales.main.label.vertex.list": "頂點列表",
+      "jiuru36.area.tool.locales.main.toast.new.vertex": "已新增頂點 (%s, %s)",
+      "jiuru36.area.tool.locales.main.toast.max.vertex": "頂點數量已達上限 (%s)",
+      "jiuru36.area.tool.locales.main.toast.remove.vertex": "已移除頂點 (%s, %s)",
+      "jiuru36.area.tool.locales.main.dialog.title.vertex.list": "頂點列表",
+      "jiuru36.area.tool.locales.universe.label.ok": "好",
+      "jiuru36.area.tool.locales.universe.label.confirm": "確定",
+      "jiuru36.area.tool.locales.universe.label.back": "返回"
+    }
+  }
+]

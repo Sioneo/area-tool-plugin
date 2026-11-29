@@ -3,10 +3,11 @@ local flags = {
 }
 local DEBUG_MODE = true
 local ITEM_HEIGHT = 30
-local MAX_VERTEXS = 128
 local Log = require("./modules/log.lua")
 local Locales = require("./locales.lua")
 local Area = require("./modules/area.lua")
+local AreaStatFormatter = require("./modules/area-stats-formatter.lua")
+local Collector = require("./modules/collector.lua")
 if DEBUG_MODE then
     Log.info("Debug mode is on", Log.sources.MAIN)
 end
@@ -16,8 +17,7 @@ local function initCtx()
     ctx = {
         root = nil,
         canvas = {
-            main = nil,
-            newVertex = nil
+            main = nil
         },
         vertices = {}, -- 暂存添加的顶点坐标
         areaCoordinates = {
@@ -25,13 +25,16 @@ local function initCtx()
                 origin = {
                     x = nil,
                     y = nil
-                }
+                },
+                -- 记录选区坐标的版本，每次 refreshSelectedCoordinates() 递增 1,
+                -- 可以在需要使用坐标的地方用来快速校验选区是否为最新
+                version = 0
             },
             body = {}
         }, -- 计算出的选区的坐标
         -- body 内存储的是相对于 head.origin 的相对坐标
 
-        drafts = {} -- 收集到的草稿信息
+        drafts = { head = { version = 0 }, body = { buildings = {} } } -- 收集到的草稿信息
     }
     Log.info("Context initialized", Log.sources.MAIN)
 end
@@ -40,39 +43,13 @@ initCtx()
 -- 刷新（计算）选区内坐标的函数
 local function refreshSelectedCoordinates()
     ctx.areaCoordinates.head.origin, ctx.areaCoordinates.body = Area.pointsInPolygon(ctx.vertices)
+    ctx.areaCoordinates.head.version = ctx.areaCoordinates.head.version + 1
 end
 
--- 用于画布的辅助函数表
-local CanvasCtl = {
-    -- 隐藏全部画布的辅助函数
-    hideAll = function()
-        for key, value in pairs(ctx.canvas) do
-            if value then
-                value:setVisible(false)
-            else
-                Log.warn(string.format("Tried to hide a non existing canvas (nil) %s", key), Log.sources.MAIN)
-            end
-        end
-        Log.info("Hid all canvas", Log.sources.CANVAS_CTL)
-    end,
-    -- 将全部画布从上下文 ctx 去挂载
-    unmountAll = function(self)
-        for key, _ in pairs(ctx.canvas) do
-            ctx.canvas[key] = nil
-        end
-        Log.info("Unmounted all canvas", Log.sources.CANVAS_CTL)
-    end,
-    -- 将全部画布删除
-    deleteAll = function(self)
-        for key, value in pairs(ctx.canvas) do
-            if value then
-                value:delete()
-                ctx.canvas[key] = nil -- 顺便去挂载以避免有残骸
-            end
-        end
-        Log.info("Deleted all canvas", Log.sources.CANVAS_CTL)
-    end
-}
+-- 校验 ctx.drafts.head.version 草稿信息选区版本 和 ctx.areaCoordinates.head.version 目前选区版本 是否一致的辅助函数
+local function isDraftsVersionLatest()
+    return ctx.drafts.head.version == ctx.areaCoordinates.head.version
+end
 
 -- 阶段 (Stage) 控制
 local StageCtl = {
@@ -84,20 +61,14 @@ local StageCtl = {
         ["MAIN"] = {
             callback = {
                 default = function()
-                    CanvasCtl.hideAll()
-                    if ctx.canvas.main then
-                        ctx.canvas.main:setVisible(true)
-                    end
+                    if ctx.canvas.main then ctx.canvas.main:setVisible(true) end
                 end
             }
         },
         ["NEW_VERTEX"] = {
             callback = {
                 default = function()
-                    CanvasCtl.hideAll()
-                    if ctx.canvas.newVertex then
-                        ctx.canvas.newVertex:setVisible(true)
-                    end
+                    ctx.canvas.main:setVisible(false)
                 end
             }
         }
@@ -113,23 +84,24 @@ function StageCtl.switch(target)
     Log.info("Switched to stage " .. target, Log.sources.STAGE_CTL)
 
     -- 运行回调函数
-    Log.info("Running callback functions...", Log.sources.STAGE_CTL)
+    -- Log.info("Running callback functions...", Log.sources.STAGE_CTL)
     for name, func in pairs(StageCtl.stages[StageCtl.current].callback) do
-        Log.info(string.format("Running callback function %s...", tostring(name)), Log.sources.STAGE_CTL)
+        -- Log.info(string.format("Running callback function %s...", tostring(name)), Log.sources.STAGE_CTL)
         func()
-        Log.info(string.format("Running callback function %s... done", tostring(name)), Log.sources.STAGE_CTL)
+        -- Log.info(string.format("Running callback function %s... done", tostring(name)), Log.sources.STAGE_CTL)
     end
     return true
 end
+
 function StageCtl.getCurrent()
     return StageCtl.current
 end
 
 local function showMainUi()
     ctx.root = GUI.getRoot() -- 每次创建 UI 都获取最新 root
-    Log.info("ctx.root updated", Log.sources.MAIN)
+    -- Log.info("ctx.root updated", Log.sources.MAIN)
     local clientWidth, clientHeight = ctx.root:getClientWidth(), ctx.root:getClientHeight()
-    local BACKGROUND_WIDTH, BACKGROUND_HEIGHT = 300, ITEM_HEIGHT * 2
+    local BACKGROUND_WIDTH, BACKGROUND_HEIGHT = 300, ITEM_HEIGHT * 3
     local EDGE_PADDING = 20
 
     local canvasCoordinate = {
@@ -140,9 +112,9 @@ local function showMainUi()
     -- 创建主画布
 
     -- For debugging
-    -- local flagOnDrawLog = false 
+    -- local flagOnDrawLog = false
     -- Log.info(string.format("flagOnDrawLog: %s", tostring(flagOnDrawLog)), Log.sources.MAIN)
-    ctx.canvas.main = ctx.root:addCanvas{
+    ctx.canvas.main = ctx.root:addCanvas {
         x = canvasCoordinate.x,
         y = canvasCoordinate.y,
         w = BACKGROUND_WIDTH,
@@ -165,62 +137,79 @@ local function showMainUi()
     -- Log.info("Main canvas is mounted to context", Log.sources.MAIN)
 
     -- 添加新顶点按钮
-    local newVertexButton = ctx.canvas.main:addButton{
+    local newVertexButton = ctx.canvas.main:addButton {
         x = 0,
         y = 0,
         w = BACKGROUND_WIDTH / 2,
         h = ITEM_HEIGHT,
         icon = Icon.OK,
-        text = Locales.getString("main.LABEL_ADD_A_VERTEX"),
+        text = Locales.getString("main.label.add.a.vertex"),
         onClick = function()
             StageCtl.switch("NEW_VERTEX")
+            local areaSelector
+            areaSelector = Area.createAreaSelector {
+                parent = ctx.root,
+                x = canvasCoordinate.x,
+                y = canvasCoordinate.y,
+                height = BACKGROUND_HEIGHT,
+                width = BACKGROUND_WIDTH,
+                vertices = ctx.vertices,
+                onUpdate = function(vertices)
+                    ctx.vertices = vertices
+                    refreshSelectedCoordinates()
+                end,
+                onLeave = function()
+                    areaSelector.destroy()
+                    StageCtl.switch("MAIN")
+                end
+            }
         end
     }
 
     -- 顶点列表按钮
-    local vertexListButton = ctx.canvas.main:addButton{
+    local vertexListButton = ctx.canvas.main:addButton {
         x = BACKGROUND_WIDTH / 2,
         y = 0,
         w = BACKGROUND_WIDTH / 2,
         h = ITEM_HEIGHT,
         icon = Icon.MAP,
-        text = Locales.getString("main.LABEL_VERTEX_LIST"),
+        text = Locales.getString("main.label.vertex.list"),
         onClick = function()
             local dialog = GUI.createDialog {
                 w = clientWidth / 3,
                 h = clientHeight,
-                title = Locales.getString("main.DIALOG_TITLE_VERTEX_LIST")
+                title = Locales.getString("main.dialog.title.vertex.list")
             }
 
             local function buildList()
-                local vertexListBox = dialog.content:addListBox{
+                local vertexListBox = dialog.content:addListBox {
                     x = 10,
                     y = 10,
                     width = -10,
                     height = -10
                 }
                 for i = 1, #ctx.vertices do
-                    local entry = vertexListBox:addCanvas{
+                    local entry = vertexListBox:addCanvas {
                         h = ITEM_HEIGHT
                     }
-                    local label = entry:addLabel{
+                    local label = entry:addLabel {
                         text = string.format("(%s, %s)", tostring(ctx.vertices[i].x), tostring(ctx.vertices[i].y)),
                         width = -30
                     }
-                    local cmd = entry:addButton{
+                    local cmd = entry:addButton {
                         x = -35,
                         width = ITEM_HEIGHT,
                         icon = Icon.CANCEL,
                         onClick = function()
                             local x, y = ctx.vertices[i].x, ctx.vertices[i].y -- 暂存一下给后面 toast 用
                             table.remove(ctx.vertices, i)
-                            refreshSelectedCoordinates() -- 刷新选区
+                            refreshSelectedCoordinates()                      -- 刷新选区
 
                             -- 重新构建列表
                             vertexListBox:delete()
                             buildList()
 
-                            Debug.toast(string.format(Locales.getString("main.TOAST_REMOVE_VERTEX"), x, y))
+                            Debug.toast(string.format(Locales.getString("main.toast.remove.vertex"), x, y))
                         end
                     }
                 end
@@ -229,66 +218,55 @@ local function showMainUi()
         end
     }
 
-    -- 新顶点画布
-    ctx.canvas.newVertex = ctx.root:addCanvas{
-        x = canvasCoordinate.x,
-        y = canvasCoordinate.y,
-        w = BACKGROUND_WIDTH,
-        h = BACKGROUND_HEIGHT,
-        onDraw = function(self, x, y, width, height)
-            Drawing.reset()
-            Drawing.drawNinePatch(NinePatch.INDICATOR, x, y, width, height)
-            Drawing.reset()
-        end
-    }
-    ctx.canvas.newVertex:setTouchThrough(true)
-    ctx.canvas.newVertex:setVisible(false) -- 隐藏
-
-    -- 添加新顶点按钮
-    local confirmNewVertexButton = ctx.canvas.newVertex:addButton{
+    -- 查看统计数据按钮
+    local viewStatButton = ctx.canvas.main:addButton {
+        w = BACKGROUND_WIDTH / 2,
+        h = ITEM_HEIGHT,
         x = 0,
-        y = 0,
-        w = BACKGROUND_WIDTH / 2,
-        h = ITEM_HEIGHT,
-        icon = Icon.OK,
-        text = Locales.getString("universe.LABEL_CONFIRM"),
+        y = ITEM_HEIGHT,
+        text = Locales.getString("main.label.view.stats"),
+        icon = Icon.DENSITY,
         onClick = function()
-            -- 添加新顶点
-            if #ctx.vertices >= MAX_VERTEXS then
-                Debug.toast(string.format(Locales.getString("main.TOAST_MAX_VERTEX"), tostring(MAX_VERTEXS)))
-                return
+            if not isDraftsVersionLatest() then
+                Log.info("Different Coordinates version, collecting new drafts", Log.sources.MAIN)
+                ctx.drafts = Collector.collectDrafts(ctx.areaCoordinates, {
+                    buildings = true
+                })
+            else
+                Log.info("Same Coordinates version, using previous data", Log.sources.MAIN)
             end
-            local x, y, _ = City.getView()
-            x, y = Area.formatCoordinates(x, y)
-            table.insert(ctx.vertices, {
-                x = x,
-                y = y
-            })
-            Log.info(string.format("Added new vertex (%s, %s)", x, y), Log.sources.MAIN)
-            Debug.toast(string.format(Locales.getString("main.TOAST_NEW_VERTEX"), x, y))
+            local text = AreaStatFormatter.formatStats(ctx.drafts.head)
 
-            -- 计算选区内的坐标
-            refreshSelectedCoordinates()
+            GUI.createDialog {
+                title = Locales.getString("main.dialog.title.area.stats"),
+                text = text,
+                height = clientHeight - 40,
+                width = clientWidth / 2,
+                actions = {
+                    {
+                        icon = Icon.OK,
+                        text = Locales.getString("universe.label.ok")
+                    }
+                }
+            }
         end
     }
 
-    -- 返回按钮
-    local vertexBackToMainButton = ctx.canvas.newVertex:addButton{
-        x = BACKGROUND_WIDTH / 2,
-        y = 0,
+    local helpButton = ctx.canvas.main:addButton {
         w = BACKGROUND_WIDTH / 2,
         h = ITEM_HEIGHT,
-        icon = Icon.PREVIOUS,
-        text = Locales.getString("universe.LABEL_BACK"),
+        x = BACKGROUND_WIDTH / 2,
+        y = ITEM_HEIGHT,
+        text = Locales.getString("universe.label.help"),
+        icon = Icon.ABOUT,
         onClick = function()
-            StageCtl.switch("MAIN")
         end
     }
 end
 
 -- function script:tap(x, y, _, _)
 --     if StageCtl.getCurrent ~= "NOT_IN_TOOL" then
--- 
+--
 --     end
 -- end
 
@@ -321,7 +299,7 @@ function script:event(_, _, _, event)
         initCtx() -- 初始化上下文
         showMainUi()
     elseif event == Script.EVENT_TOOL_LEAVE then
-        CanvasCtl.deleteAll() -- 退出工具时删除全部画布
+        ctx.canvas.main:delete()
         initCtx() -- 通过初始化清除残留数据
         StageCtl.switch("NOT_IN_TOOL")
     end
@@ -339,22 +317,16 @@ local function drawDebugInfo()
 
     Drawing.reset()
 
-    local entries = {function()
+    local entries = { function()
         return string.format("StageCtl.current: %s", tostring(StageCtl.getCurrent()))
     end, function()
         return string.format("ctx.root: %s", ctx.root and "VALID" or "NULL")
     end, function()
         return string.format("ctx.canvas.main: %s", ctx.canvas.main and "VALID" or "NULL")
     end, function()
-        return string.format("ctx.canvas.newVertex: %s", ctx.canvas.newVertex and "VALID" or "NULL")
+        return string.format("ctx.areaCoordinates.head.version: %s", tostring(ctx.areaCoordinates.head.version))
     end, function()
-        return string.format("ctx.vertices: %s", tostring(Runtime.toJson(ctx.vertices)) or "?")
-    end, function()
-        local x, y
-        if flags.isInCity then
-            x, y, _ = City.getView()
-        end
-        return string.format("相机位置: (%s, %s)", x or "?", y or "?")
+        return string.format("ctx.drafts.head.version: %s", tostring(ctx.drafts.head.version))
     end, function()
         local x, y
         if flags.isInCity then
@@ -363,11 +335,11 @@ local function drawDebugInfo()
         end
         return string.format("格式化后的相机位置: (%s, %s)", x or "?", y or "?")
     end, function()
-        return string.format("选区坐标计数: %s", #ctx.areaCoordinates.body or "?")
+        return string.format("收集到的建筑草稿计数: %s", #ctx.drafts.body.buildings or "?")
     end, function()
         return string.format("选区原点(几何中心): (%s, %s)", ctx.areaCoordinates.head.origin.x or "?",
             ctx.areaCoordinates.head.origin.y or "?")
-    end}
+    end }
 
     Drawing.setColor(0, 0, 0)
     Drawing.drawNinePatch(NinePatch.INDICATOR, x - 10, y - 10, 230, deltaY * #entries + 20)
