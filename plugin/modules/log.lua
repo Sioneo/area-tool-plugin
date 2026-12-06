@@ -6,10 +6,13 @@ _M.sources = {
     STAGE_CTL = "Main:Stage",
     AREA_SELECTOR = "Area Selector",
     BUILDING_DROPPER = "Building Dropper",
-    COLLECTOR = "Collector"
+    ROAD_DROPPER = "Road Dropper",
+    COLLECTOR = "Collector",
+    DUPLICATOR = "Duplicator"
 }
 
 function _M.info(msg, source)
+    if not DEBUG_MODE then return end
     msg = msg or "?"
     source = source or "?"
     msg = string.format("[JAT][%s][Info] %s", source, msg)

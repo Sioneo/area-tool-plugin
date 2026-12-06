@@ -18,5 +18,12 @@
     "category": "jiuru36.area.tool.category.main",
     "script": "./config-tools/building-dropper.lua",
     "frames": [{"bmp": "./assets/icon-32.png"}]
+  },
+  {
+    "id": "jiuru36.area.tool.lua.road.dropper",
+    "type": "tool",
+    "category": "jiuru36.area.tool.category.main",
+    "script": "./config-tools/road-dropper.lua",
+    "frames": [{"bmp": "./assets/icon-32.png"}]
   }
 ]

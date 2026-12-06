@@ -1,13 +1,15 @@
 local flags = {
     isInCity = false
 }
-local DEBUG_MODE = true
-local ITEM_HEIGHT = 30
+DEBUG_MODE = true
+ITEM_HEIGHT = 30
 local Log = require("./modules/log.lua")
 local Locales = require("./locales.lua")
 local Area = require("./modules/area.lua")
 local AreaStatFormatter = require("./modules/area-stats-formatter.lua")
 local Collector = require("./modules/collector.lua")
+local Duplicator = require("/modules/duplicator.lua")
+local Utils = require("/modules/utils.lua")
 if DEBUG_MODE then
     Log.info("Debug mode is on", Log.sources.MAIN)
 end
@@ -34,7 +36,21 @@ local function initCtx()
         }, -- 计算出的选区的坐标
         -- body 内存储的是相对于 head.origin 的相对坐标
 
-        drafts = { head = { version = 0 }, body = { buildings = {} } } -- 收集到的草稿信息
+        -- 收集到的草稿信息
+        drafts = {
+            head = { version = 0 },
+            body = {
+                buildings = {},
+                trees = {},
+                pipes = {},
+                wires = {},
+                roads = {},
+                roadDecos = {},
+                zones = {},
+                fences = {},
+                grounds = {}
+            }
+        }
     }
     Log.info("Context initialized", Log.sources.MAIN)
 end
@@ -52,7 +68,7 @@ local function isDraftsVersionLatest()
 end
 
 -- 阶段 (Stage) 控制
-local StageCtl = {
+StageCtl = {
     current = "NOT_IN_TOOL",
     stages = {
         ["NOT_IN_TOOL"] = {
@@ -66,6 +82,13 @@ local StageCtl = {
             }
         },
         ["NEW_VERTEX"] = {
+            callback = {
+                default = function()
+                    ctx.canvas.main:setVisible(false)
+                end
+            }
+        },
+        ["DUPLICATE_AREA"] = {
             callback = {
                 default = function()
                     ctx.canvas.main:setVisible(false)
@@ -85,7 +108,7 @@ function StageCtl.switch(target)
 
     -- 运行回调函数
     -- Log.info("Running callback functions...", Log.sources.STAGE_CTL)
-    for name, func in pairs(StageCtl.stages[StageCtl.current].callback) do
+    for _, func in pairs(StageCtl.stages[StageCtl.current].callback) do
         -- Log.info(string.format("Running callback function %s...", tostring(name)), Log.sources.STAGE_CTL)
         func()
         -- Log.info(string.format("Running callback function %s... done", tostring(name)), Log.sources.STAGE_CTL)
@@ -95,6 +118,25 @@ end
 
 function StageCtl.getCurrent()
     return StageCtl.current
+end
+
+-- 收集选区内的草稿数据
+local function collectLatestDrafts()
+    if not isDraftsVersionLatest() then
+        Log.info("Different Coordinates version, collecting new drafts", Log.sources.MAIN)
+        ctx.drafts = Collector.collectDrafts(ctx.areaCoordinates, {
+            buildings = true,
+            trees = true,
+            pipes = true,
+            wires = true,
+            fences = true,
+            grounds = true,
+            roads = true,
+            roadDecos = true
+        })
+    else
+        Log.info("Same Coordinates version, using previous data", Log.sources.MAIN)
+    end
 end
 
 local function showMainUi()
@@ -142,7 +184,7 @@ local function showMainUi()
         y = 0,
         w = BACKGROUND_WIDTH / 2,
         h = ITEM_HEIGHT,
-        icon = Icon.OK,
+        icon = Icon.PLUS,
         text = Locales.getString("main.label.add.a.vertex"),
         onClick = function()
             StageCtl.switch("NEW_VERTEX")
@@ -176,9 +218,15 @@ local function showMainUi()
         text = Locales.getString("main.label.vertex.list"),
         onClick = function()
             local dialog = GUI.createDialog {
-                w = clientWidth / 3,
-                h = clientHeight,
-                title = Locales.getString("main.dialog.title.vertex.list")
+                w = clientWidth / 2,
+                h = clientHeight - 20,
+                title = Locales.getString("main.dialog.title.vertex.list"),
+                actions = {
+                    {
+                        icon = Icon.OK,
+                        text = Locales.getString("universe.label.ok")
+                    }
+                }
             }
 
             local function buildList()
@@ -192,11 +240,11 @@ local function showMainUi()
                     local entry = vertexListBox:addCanvas {
                         h = ITEM_HEIGHT
                     }
-                    local label = entry:addLabel {
+                    entry:addLabel {
                         text = string.format("(%s, %s)", tostring(ctx.vertices[i].x), tostring(ctx.vertices[i].y)),
                         width = -30
                     }
-                    local cmd = entry:addButton {
+                    entry:addButton {
                         x = -35,
                         width = ITEM_HEIGHT,
                         icon = Icon.CANCEL,
@@ -225,16 +273,9 @@ local function showMainUi()
         x = 0,
         y = ITEM_HEIGHT,
         text = Locales.getString("main.label.view.stats"),
-        icon = Icon.DENSITY,
+        icon = Icon.ZONES,
         onClick = function()
-            if not isDraftsVersionLatest() then
-                Log.info("Different Coordinates version, collecting new drafts", Log.sources.MAIN)
-                ctx.drafts = Collector.collectDrafts(ctx.areaCoordinates, {
-                    buildings = true
-                })
-            else
-                Log.info("Same Coordinates version, using previous data", Log.sources.MAIN)
-            end
+            collectLatestDrafts()
             local text = AreaStatFormatter.formatStats(ctx.drafts.head)
 
             GUI.createDialog {
@@ -252,11 +293,46 @@ local function showMainUi()
         end
     }
 
-    local helpButton = ctx.canvas.main:addButton {
+    -- 复制按钮
+    local duplicateButton = ctx.canvas.main:addButton {
         w = BACKGROUND_WIDTH / 2,
         h = ITEM_HEIGHT,
         x = BACKGROUND_WIDTH / 2,
         y = ITEM_HEIGHT,
+        text = Locales.getString("main.label.copy.area"),
+        icon = Icon.COPY,
+        onClick = function()
+            StageCtl.switch("DUPLICATE_AREA")
+            collectLatestDrafts()
+
+            local areaDuplicator
+            areaDuplicator = Duplicator.createDuplicator {
+                drafts = ctx.drafts.body,
+                parent = ctx.root,
+                x = canvasCoordinate.x,
+                y = canvasCoordinate.y,
+                height = BACKGROUND_HEIGHT,
+                width = BACKGROUND_WIDTH,
+                onDuplicate = function()
+                end,
+                onLeave = function(status)
+                    areaDuplicator.destroy()
+                    if status == "normal" or not status then 
+                        StageCtl.switch("MAIN")
+                    elseif status == "abnormal" then
+                        StageCtl.switch("NOT_IN_TOOL")
+                        Log.warn("Probably abnormal tool leave occured, duplicator exited under improper stage", Log.sources.MAIN)
+                    end
+                end
+            }
+        end
+    }
+
+    local helpButton = ctx.canvas.main:addButton {
+        w = BACKGROUND_WIDTH / 2,
+        h = ITEM_HEIGHT,
+        x = BACKGROUND_WIDTH / 2,
+        y = ITEM_HEIGHT * 2,
         text = Locales.getString("universe.label.help"),
         icon = Icon.ABOUT,
         onClick = function()
@@ -274,21 +350,39 @@ function script:update()
     -- 在添加新顶点时高亮显示摄像机位置
     if StageCtl.getCurrent() == "NEW_VERTEX" then
         local x, y, _ = City.getView()
-        x, y = Area.formatCoordinates(x, y)
+        x, y = Utils.formatCoordinates(x, y)
         Drawing.setTile(x, y)
         Drawing.drawTileFrame(Icon.TOOLMARK + 21)
     end
     if #ctx.areaCoordinates.body > 0 and StageCtl.getCurrent() ~= "NOT_IN_TOOL" then
-        -- 绘制选区
-        for i = 1, #ctx.areaCoordinates.body do
-            Drawing.setTile(ctx.areaCoordinates.head.origin.x + ctx.areaCoordinates.body[i].x,
-                ctx.areaCoordinates.head.origin.y + ctx.areaCoordinates.body[i].y)
-            Drawing.drawTileFrame(Icon.TOOLMARK + 19)
-        end
-        -- 绘制顶点
-        for i = 1, #ctx.vertices do
-            Drawing.setTile(ctx.vertices[i].x, ctx.vertices[i].y)
-            Drawing.drawTileFrame(Icon.TOOLMARK + 17)
+        if (StageCtl.getCurrent() == "MAIN" or StageCtl.getCurrent() == "NEW_VERTEX") then
+            -- 绘制选区
+            for i = 1, #ctx.areaCoordinates.body do
+                local x = ctx.areaCoordinates.head.origin.x + ctx.areaCoordinates.body[i].x
+                local y = ctx.areaCoordinates.head.origin.y + ctx.areaCoordinates.body[i].y
+                if Utils.validateCoordinate(x, y) then
+                    Drawing.setTile(x, y)
+                    Drawing.drawTileFrame(Icon.TOOLMARK + 19)
+                end
+            end
+            -- 绘制顶点
+            for i = 1, #ctx.vertices do
+                -- 我认为顶点不可能出现在地图之外的情况 (在添加时已经做过检查，所以不再二次检查)
+                Drawing.setTile(ctx.vertices[i].x, ctx.vertices[i].y)
+                Drawing.drawTileFrame(Icon.TOOLMARK + 17)
+            end
+        elseif StageCtl.getCurrent() == "DUPLICATE_AREA" then
+            -- 区域复制模式下，以当前摄像机位置为原点绘制复制目标位置
+            local cameraX, cameraY, _ = City.getView()
+            cameraX, cameraY = Utils.formatCoordinates(cameraX, cameraY)
+            for i = 1, #ctx.areaCoordinates.body do
+                local x = cameraX + ctx.areaCoordinates.body[i].x
+                local y = cameraY + ctx.areaCoordinates.body[i].y
+                if Utils.validateCoordinate(x, y) then
+                    Drawing.setTile(x, y)
+                    Drawing.drawTileFrame(Icon.TOOLMARK + 19)
+                end
+            end
         end
     end
 end
@@ -306,6 +400,7 @@ function script:event(_, _, _, event)
 end
 
 -- Debug
+--[[
 local function drawDebugInfo()
     if not DEBUG_MODE then
         return
@@ -318,20 +413,16 @@ local function drawDebugInfo()
     Drawing.reset()
 
     local entries = { function()
-        return string.format("StageCtl.current: %s", tostring(StageCtl.getCurrent()))
+        return string.format("当前阶段: %s", tostring(StageCtl.getCurrent()))
     end, function()
-        return string.format("ctx.root: %s", ctx.root and "VALID" or "NULL")
+        return string.format("顶点数据版本: %s", tostring(ctx.areaCoordinates.head.version))
     end, function()
-        return string.format("ctx.canvas.main: %s", ctx.canvas.main and "VALID" or "NULL")
-    end, function()
-        return string.format("ctx.areaCoordinates.head.version: %s", tostring(ctx.areaCoordinates.head.version))
-    end, function()
-        return string.format("ctx.drafts.head.version: %s", tostring(ctx.drafts.head.version))
+        return string.format("草稿数据版本: %s", tostring(ctx.drafts.head.version))
     end, function()
         local x, y
         if flags.isInCity then
             x, y, _ = City.getView()
-            x, y = Area.formatCoordinates(x, y)
+            x, y = Utils.formatCoordinates(x, y)
         end
         return string.format("格式化后的相机位置: (%s, %s)", x or "?", y or "?")
     end, function()
@@ -351,15 +442,17 @@ local function drawDebugInfo()
     Drawing.reset()
 end
 
+-- For debugging
+function script:overlay()
+    drawDebugInfo()
+end
+
+]]--
+
 function script:enterCity()
     flags.isInCity = true
 end
 
 function script:leaveCity()
     flags.isInCity = false
-end
-
--- For debugging
-function script:overlay()
-    drawDebugInfo()
 end

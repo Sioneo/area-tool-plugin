@@ -1,18 +1,13 @@
 local _M = {}
 local Locales = require("./locales.lua")
 local Log = require("./modules/log.lua")
+local Utils = require("/modules/utils.lua")
 
 local function gcd(a, b)
     while b ~= 0 do
         a, b = b, a % b
     end
     return a
-end
-
--- 由于 City.getView() 返回的摄像机位置与实际格子位置存在偏差，使用此函数格式化坐标以避免插件不同地方坐标不一致
--- 目前的格式化行为是四舍五入
-function _M.formatCoordinates(x, y)
-    return math.floor(x + 0.5), math.floor(y + 0.5)
 end
 
 -- 计算选区内的坐标
@@ -172,7 +167,7 @@ function _M.createAreaSelector(opts)
         x = 0,
         y = 0,
         w = width / 2,
-        h = height / 2,
+        h = ITEM_HEIGHT,
         icon = Icon.OK,
         text = Locales.getString("universe.label.confirm"),
         onClick = function()
@@ -183,7 +178,22 @@ function _M.createAreaSelector(opts)
             end
             -- 依据当前摄像机位置添加顶点坐标
             local x, y, _ = City.getView()
-            x, y = _M.formatCoordinates(x, y)
+            x, y = Utils.formatCoordinates(x, y)
+            -- 检查顶点有效性
+            local isCoordinateValid, _, exitCode = Utils.validateCoordinate(x, y)
+            if not isCoordinateValid then
+                if exitCode == 3 or exitCode == 4 then
+                    Debug.toast(
+                        string.format(
+                            Locales.getString("main.toast.invalid.vertex"),
+                            x, y
+                        )
+                    )
+                else
+                    Debug.toast("Failed to add vertex, exit code: " .. tonumber(exitCode))
+                end
+                return
+            end
             table.insert(vertices, {
                 x = x,
                 y = y
@@ -201,7 +211,7 @@ function _M.createAreaSelector(opts)
         x = width / 2,
         y = 0,
         w = width / 2,
-        h = height / 2,
+        h = ITEM_HEIGHT,
         icon = Icon.PREVIOUS,
         text = Locales.getString("universe.label.back"),
         onClick = function()

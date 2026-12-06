@@ -5,7 +5,7 @@ local Locales = require("../locales.lua")
 
 function script:tap(x, y, _, _)
     if not inTool then return end
-    local stats = Building.getStats(x, y)
+    local stats = Building.get(x, y)
     if not stats then
         Log.warn("Got an invalid building statistic", Log.sources.BUILDING_DROPPER)
         return

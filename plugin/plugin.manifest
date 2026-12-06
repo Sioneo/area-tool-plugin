@@ -1,8 +1,8 @@
 {
   "id": "$jiuru36.area.tool.manifest00",
-  "version": 2,
+  "version": 3,
   "thumbnail": "./assets/icon-32.png",
   "title": "Jiuru's Area Tool[zh]九如的区域工具",
   "author": "Jiuru",
-  "text": "Version 0.2-alpha on Nov 29th, 2026.\nJiuru's Area Tool (JAT) is open-source theotown plugin, using MIT license.\nContact me at jiurumeow@zohomail.cn\nLearn more about it at https://9rm.uk/theotown/jat-plugin/"
+  "text": "Version 0.3-beta on Dec 6th, 2026.\nJiuru's Area Tool (JAT) is open-source theotown plugin, using MIT license.\nContact me at jiurumeow@zohomail.cn\nLearn more about it at https://9rm.uk/theotown/jat-plugin/"
 }
