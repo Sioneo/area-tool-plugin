@@ -1,28 +1,28 @@
 [
   {
-    "id": "jiuru36.area.tool.category.main",
+    "id": "jiuru36.area.tool:category.main",
     "type": "category",
     "ordinal": 0,
     "frames": [{"bmp": "./assets/icon-32.png"}]
   },
   {
-    "id": "jiuru36.area.tool.lua.main",
+    "id": "jiuru36.area.tool:lua.main",
     "type": "tool",
-    "category": "jiuru36.area.tool.category.main",
+    "category": "jiuru36.area.tool:category.main",
     "script": "./main.lua",
     "frames": [{"bmp": "./assets/icon-32.png"}]
   },
   {
-    "id": "jiuru36.area.tool.lua.building.dropper",
+    "id": "jiuru36.area.tool:lua.building.dropper",
     "type": "tool",
-    "category": "jiuru36.area.tool.category.main",
+    "category": "jiuru36.area.tool:category.main",
     "script": "./config-tools/building-dropper.lua",
     "frames": [{"bmp": "./assets/icon-32.png"}]
   },
   {
-    "id": "jiuru36.area.tool.lua.road.dropper",
+    "id": "jiuru36.area.tool:lua.road.dropper",
     "type": "tool",
-    "category": "jiuru36.area.tool.category.main",
+    "category": "jiuru36.area.tool:category.main",
     "script": "./config-tools/road-dropper.lua",
     "frames": [{"bmp": "./assets/icon-32.png"}]
   }

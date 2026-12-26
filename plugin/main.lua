@@ -1,15 +1,17 @@
 local flags = {
     isInCity = false
 }
-DEBUG_MODE = true
-ITEM_HEIGHT = 30
 local Log = require("./modules/log.lua")
+local Global = require("/global.lua")
 local Locales = require("./locales.lua")
-local Area = require("./modules/area.lua")
+local Area = require("/modules/libarea.lua")
 local AreaStatFormatter = require("./modules/area-stats-formatter.lua")
 local Collector = require("./modules/collector.lua")
 local Duplicator = require("/modules/duplicator.lua")
 local Utils = require("/modules/utils.lua")
+local Help = require("/modules/help.lua")
+local DEBUG_MODE = Global.get("DEBUG_MODE", false)
+local ITEM_HEIGHT = Global.get("ITEM_HEIGHT", 30)
 if DEBUG_MODE then
     Log.info("Debug mode is on", Log.sources.MAIN)
 end
@@ -19,6 +21,7 @@ local function initCtx()
     ctx = {
         root = nil,
         canvas = {
+            base = nil,
             main = nil
         },
         vertices = {}, -- 暂存添加的顶点坐标
@@ -35,6 +38,9 @@ local function initCtx()
             body = {}
         }, -- 计算出的选区的坐标
         -- body 内存储的是相对于 head.origin 的相对坐标
+
+        -- 区域选择器的实例
+        areaSelector = nil,
 
         -- 收集到的草稿信息
         drafts = {
@@ -57,8 +63,14 @@ end
 initCtx()
 
 -- 刷新（计算）选区内坐标的函数
-local function refreshSelectedCoordinates()
-    ctx.areaCoordinates.head.origin, ctx.areaCoordinates.body = Area.pointsInPolygon(ctx.vertices)
+-- 可以接受外部传入的现成坐标
+local function refreshSelectedCoordinates(newOrigin, newCoordinates)
+    if newOrigin and newCoordinates then
+        ctx.areaCoordinates.head.origin, ctx.areaCoordinates.body = newOrigin, newCoordinates
+    else
+        -- 否则就从上下文顶点取数值
+        ctx.areaCoordinates.head.origin, ctx.areaCoordinates.body = Area.pointsInPolygon(ctx.vertices)
+    end
     ctx.areaCoordinates.head.version = ctx.areaCoordinates.head.version + 1
 end
 
@@ -72,12 +84,17 @@ StageCtl = {
     current = "NOT_IN_TOOL",
     stages = {
         ["NOT_IN_TOOL"] = {
-            callback = {}
+            callback = {
+                default = function()
+                    Area.setDrawCamera(false)
+                end
+            }
         },
         ["MAIN"] = {
             callback = {
                 default = function()
                     if ctx.canvas.main then ctx.canvas.main:setVisible(true) end
+                    Area.setDrawCamera(false)
                 end
             }
         },
@@ -85,6 +102,7 @@ StageCtl = {
             callback = {
                 default = function()
                     ctx.canvas.main:setVisible(false)
+                    Area.setDrawCamera(true)
                 end
             }
         },
@@ -92,6 +110,7 @@ StageCtl = {
             callback = {
                 default = function()
                     ctx.canvas.main:setVisible(false)
+                    Area.setDrawCamera(false)
                 end
             }
         }
@@ -132,7 +151,8 @@ local function collectLatestDrafts()
             fences = true,
             grounds = true,
             roads = true,
-            roadDecos = true
+            roadDecos = true,
+            zones = true
         })
     else
         Log.info("Same Coordinates version, using previous data", Log.sources.MAIN)
@@ -151,14 +171,26 @@ local function showMainUi()
         y = clientHeight - (BACKGROUND_HEIGHT + EDGE_PADDING)
     }
 
-    -- 创建主画布
-
-    -- For debugging
-    -- local flagOnDrawLog = false
-    -- Log.info(string.format("flagOnDrawLog: %s", tostring(flagOnDrawLog)), Log.sources.MAIN)
-    ctx.canvas.main = ctx.root:addCanvas {
+    -- 创建基座画布
+    if ctx.canvas.base then
+        ctx.canvas.base:delete()
+        ctx.canvas.base = nil
+    end
+    ctx.canvas.base = ctx.root:addCanvas {
         x = canvasCoordinate.x,
         y = canvasCoordinate.y,
+        w = BACKGROUND_WIDTH,
+        h = BACKGROUND_HEIGHT
+    }
+
+    if ctx.canvas.main then
+        ctx.canvas.main:delete()
+        ctx.canvas.main = nil
+    end
+    -- 创建主画布
+    ctx.canvas.main = ctx.canvas.base:addCanvas {
+        x = 0,
+        y = 0,
         w = BACKGROUND_WIDTH,
         h = BACKGROUND_HEIGHT,
         onDraw = function(self, x, y, width, height)
@@ -187,24 +219,55 @@ local function showMainUi()
         icon = Icon.PLUS,
         text = Locales.getString("main.label.add.a.vertex"),
         onClick = function()
-            StageCtl.switch("NEW_VERTEX")
-            local areaSelector
-            areaSelector = Area.createAreaSelector {
-                parent = ctx.root,
-                x = canvasCoordinate.x,
-                y = canvasCoordinate.y,
-                height = BACKGROUND_HEIGHT,
+            -- 检查是否存在旧的，如果有就先销毁
+            if ctx.areaSelector and not ctx.areaSelector:isDestroyed() then
+                ctx.areaSelector:destroy()
+                ctx.areaSelector = nil
+            end
+            ctx.areaSelector = Area.new {
+                name = "selector",
+                parent = ctx.canvas.base,
+                x = 0,
+                y = 0,
+                height = ITEM_HEIGHT,
                 width = BACKGROUND_WIDTH,
                 vertices = ctx.vertices,
-                onUpdate = function(vertices)
+                isDrawPolygon = true,
+                onUpdate = function(vertices, cameraCoordinate, _, exitCode)
                     ctx.vertices = vertices
-                    refreshSelectedCoordinates()
+                    refreshSelectedCoordinates(ctx.areaSelector:getPolygon())
+
+                    if exitCode == Area.exitCodes.COORD_NEGATIVE or exitCode == Area.exitCodes.COORD_TOO_BIG then
+                        Debug.toast(
+                            string.format(
+                                Locales.getString("main.toast.invalid.vertex"),
+                                cameraCoordinate.x, cameraCoordinate.y
+                            )
+                        )
+                    elseif exitCode == Area.exitCodes.VERTEX_TOO_MANY then
+                        Debug.toast(
+                            string.format(
+                                Locales.getString("main.toast.max.vertex"),
+                                #vertices
+                            )
+                        )
+                    elseif exitCode == Area.exitCodes.OK then
+                        Debug.toast(
+                            string.format(
+                                Locales.getString("main.toast.new.vertex"),
+                                cameraCoordinate.x, cameraCoordinate.y
+                            )
+                        )
+                    end
                 end,
                 onLeave = function()
-                    areaSelector.destroy()
+                    ctx.areaSelector:destroy()
                     StageCtl.switch("MAIN")
                 end
             }
+            if ctx.areaSelector then
+                StageCtl.switch("NEW_VERTEX")
+            end
         end
     }
 
@@ -305,26 +368,31 @@ local function showMainUi()
             StageCtl.switch("DUPLICATE_AREA")
             collectLatestDrafts()
 
-            local areaDuplicator
-            areaDuplicator = Duplicator.createDuplicator {
+            local msg
+            ctx.areaDuplicator, msg = Duplicator.createDuplicator {
                 drafts = ctx.drafts.body,
-                parent = ctx.root,
-                x = canvasCoordinate.x,
-                y = canvasCoordinate.y,
+                parent = ctx.canvas.base,
+                x = 0,
+                y = 0,
                 height = BACKGROUND_HEIGHT,
                 width = BACKGROUND_WIDTH,
                 onDuplicate = function()
                 end,
                 onLeave = function(status)
-                    areaDuplicator.destroy()
-                    if status == "normal" or not status then 
+                    ctx.areaDuplicator.destroy()
+                    if status == "normal" or not status then
                         StageCtl.switch("MAIN")
                     elseif status == "abnormal" then
                         StageCtl.switch("NOT_IN_TOOL")
-                        Log.warn("Probably abnormal tool leave occured, duplicator exited under improper stage", Log.sources.MAIN)
+                        Log.warn("Probably abnormal tool leave occured, duplicator exited under improper stage",
+                            Log.sources.MAIN)
                     end
                 end
             }
+            -- 检查是否创建成功
+            if not ctx.areaDuplicator then
+                Log.error("Failed to create area duplicator! Info: " .. msg, Log.sources.MAIN)
+            end
         end
     }
 
@@ -336,6 +404,7 @@ local function showMainUi()
         text = Locales.getString("universe.label.help"),
         icon = Icon.ABOUT,
         onClick = function()
+            Help.show(Help.entries.MAIN)
         end
     }
 end
@@ -347,53 +416,30 @@ end
 -- end
 
 function script:update()
-    -- 在添加新顶点时高亮显示摄像机位置
     if StageCtl.getCurrent() == "NEW_VERTEX" then
-        local x, y, _ = City.getView()
-        x, y = Utils.formatCoordinates(x, y)
-        Drawing.setTile(x, y)
-        Drawing.drawTileFrame(Icon.TOOLMARK + 21)
+        Area.draw()
     end
     if #ctx.areaCoordinates.body > 0 and StageCtl.getCurrent() ~= "NOT_IN_TOOL" then
-        if (StageCtl.getCurrent() == "MAIN" or StageCtl.getCurrent() == "NEW_VERTEX") then
-            -- 绘制选区
-            for i = 1, #ctx.areaCoordinates.body do
-                local x = ctx.areaCoordinates.head.origin.x + ctx.areaCoordinates.body[i].x
-                local y = ctx.areaCoordinates.head.origin.y + ctx.areaCoordinates.body[i].y
-                if Utils.validateCoordinate(x, y) then
-                    Drawing.setTile(x, y)
-                    Drawing.drawTileFrame(Icon.TOOLMARK + 19)
-                end
-            end
-            -- 绘制顶点
-            for i = 1, #ctx.vertices do
-                -- 我认为顶点不可能出现在地图之外的情况 (在添加时已经做过检查，所以不再二次检查)
-                Drawing.setTile(ctx.vertices[i].x, ctx.vertices[i].y)
-                Drawing.drawTileFrame(Icon.TOOLMARK + 17)
-            end
+        -- 主阶段时绘制选区 原本新顶点阶段的绘制交给 libarea 进行
+        if StageCtl.getCurrent() == "MAIN" then
+            Area.drawPolygon(ctx.vertices, ctx.areaCoordinates.head.origin, ctx.areaCoordinates.body)
         elseif StageCtl.getCurrent() == "DUPLICATE_AREA" then
             -- 区域复制模式下，以当前摄像机位置为原点绘制复制目标位置
             local cameraX, cameraY, _ = City.getView()
             cameraX, cameraY = Utils.formatCoordinates(cameraX, cameraY)
-            for i = 1, #ctx.areaCoordinates.body do
-                local x = cameraX + ctx.areaCoordinates.body[i].x
-                local y = cameraY + ctx.areaCoordinates.body[i].y
-                if Utils.validateCoordinate(x, y) then
-                    Drawing.setTile(x, y)
-                    Drawing.drawTileFrame(Icon.TOOLMARK + 19)
-                end
-            end
+            Area.drawPolygon(nil, { x = cameraX, y = cameraY }, ctx.areaCoordinates.body)
         end
     end
 end
 
 function script:event(_, _, _, event)
     if event == Script.EVENT_TOOL_ENTER then
-        StageCtl.switch("MAIN")
         initCtx() -- 初始化上下文
+        StageCtl.switch("MAIN")
         showMainUi()
     elseif event == Script.EVENT_TOOL_LEAVE then
-        ctx.canvas.main:delete()
+        ctx.canvas.base:delete()
+        if ctx.areaSelector then ctx.areaSelector:destroy() end
         initCtx() -- 通过初始化清除残留数据
         StageCtl.switch("NOT_IN_TOOL")
     end
@@ -402,7 +448,7 @@ end
 -- Debug
 --[[
 local function drawDebugInfo()
-    if not DEBUG_MODE then
+    if not Global.get("DEBUG_MODE", false) then
         return
     end
 
@@ -447,7 +493,7 @@ function script:overlay()
     drawDebugInfo()
 end
 
-]]--
+]] --
 
 function script:enterCity()
     flags.isInCity = true

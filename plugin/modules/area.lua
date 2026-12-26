@@ -2,6 +2,8 @@ local _M = {}
 local Locales = require("./locales.lua")
 local Log = require("./modules/log.lua")
 local Utils = require("/modules/utils.lua")
+local Global = require("/global.lua")
+local ITEM_HEIGHT = Global.get("ITEM_HEIGHT", 30)
 
 local function gcd(a, b)
     while b ~= 0 do
@@ -146,7 +148,7 @@ function _M.createAreaSelector(opts)
     local width = opts.width or 300
     local height = opts.height or 60
     local vertices = opts.vertices or {}
-    local onUpdate = opts.onUpdate or function() end
+    local onUpdate = opts.onUpdate or function(_) end
     local onLeave = opts.onLeave or function() end
 
     local canvas = opts.parent:addCanvas{

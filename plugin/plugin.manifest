@@ -1,8 +1,75 @@
 {
-  "id": "$jiuru36.area.tool.manifest00",
-  "version": 3,
+  "id": "$jiuru36.area.tool：manifest",
+  "version": 4,
   "thumbnail": "./assets/icon-32.png",
   "title": "Jiuru's Area Tool[zh]九如的区域工具",
-  "author": "Jiuru",
-  "text": "Version 0.3-beta on Dec 6th, 2026.\nJiuru's Area Tool (JAT) is open-source theotown plugin, using MIT license.\nContact me at jiurumeow@zohomail.cn\nLearn more about it at https://9rm.uk/theotown/jat-plugin/"
+  "author": "Jiuru, Akari_Akaza, and Furnne",
+  "text": "Version 0.4-beta on Dec 26th, 2026.
+Jiuru's Area Tool (JAT) is open-source theotown plugin, using MIT license.
+You can check the code on GitHub: https:\/\/github.com/Sioneo/area-tool-plugin/
+You can contact me at jiurumeow@zohomail.cn
+Learn more about it at https:\/\/9rm.uk/theotown/jat-plugin/ 
+Credits: 
+Jiuru who wrote the core code 
+Special thanks to Akari_Akaza for support with roads and road decorations 
+Special thanks to Furnne for the icons and other art assets 
+Thank you for using this plugin
+
+Below is a copy of the MIT License (the original is located in the root directory of the GitHub repository). When redistributing the main plugin files of this plugin as a compressed archive, please retain the following full text:
+MIT License
+
+Copyright (c) 2026 Jiuru<jiurumeow@zohomail.cn>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the \"Software\"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+[zh]0.4-beta 测试版本，2026 年 12 月 26 日完成制作
+九如的区域工具 (Jiuru's Area Tool, JAT) 是一个开源的西奥小镇插件，使用 MIT 证书  
+你可以在 GitHub 上查看全部源代码: https:/\/\github.com/Sioneo/area-tool-plugin/
+你可以发送电子邮件到 jiurumeow@zohomail.cn 来联系我
+访问 https:\/\/9rm.uk/theotown/jat-plugin/ 了解更多关于本插件的信息
+制作人员:
+九如 (Jiuru) 编写了核心代码 
+十分感谢南环星云 (Akari_Akaza) 在道路和道路装饰方面提供的支持 
+十分感谢 Furnne 绘制的图标等美术内容 
+感谢你选择本插件
+
+
+以下为 MIT 证书的副本 (正本位于 GitHub 仓库的根目录下)，在转载本插件以压缩包形式分发的插件主体文件时，请保留以下的完整文本:
+MIT License
+
+Copyright (c) 2026 Jiuru<jiurumeow@zohomail.cn>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the \"Software\"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+  "
 }

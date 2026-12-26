@@ -48,22 +48,27 @@ function _M.getRoad(x, y, opts)
 
         local road = Tile.getRoadDraft(x, y, level)
         if not road then goto continue end
+        local frame = Tile.getRoadFrame(x, y, level)
         local alignment = Tile.getRoadAlign(x, y, level)
-        local bridgeType
+        local slopeDirRaw = Tile.getRoadSlopeDirection(x, y, level) or 0
+        local bridgeType = Tile.getRoadBridgeType(x, y, level) or 0
+        local pile = false
 
         if level > 0 then
-            bridgeType = Tile.getRoadBridgeType(x, y, level)
+            pile = Tile.isRoadPile(x, y, level) or false
         end
 
         table.insert(data, {
             id = road:getId(),
+            frame = frame,
             alignment = alignment,
             level = level,
             bridgeType = bridgeType,
             direction = _M.directionMap[Tile.getRoadDirection(x, y, level)],
             isSlope = Tile.isRoadSlope(x, y, level),
-            slopeDirection = _M.directionMap[Tile.getRoadSlopeDirection(x, y, level)],
-            pile = Tile.isRoadPile(x, y, level),
+            slopeDirRaw = slopeDirRaw,
+            slopeDirection = _M.directionMap[slopeDirRaw],
+            pile = pile,
             x = x,
             y = y,
             relativeX = relativePosition.x,
@@ -107,13 +112,13 @@ function _M.getRoadDeco(x, y, opts)
             goto continue -- 如果没有道路到就进入下一个循环
         end
 
-        for i = 1, Tile.countRoadDecos(x, y, level) do
-            local roadDeco = Tile.getRoadDeco(x, y, level, i)
+        for j = 1, Tile.countRoadDecos(x, y, level) do
+            local roadDeco = Tile.getRoadDeco(x, y, level, j)
             if not roadDeco then goto continue end
             table.insert(data, {
                 id = roadDeco:getId(),
                 level = level,
-                index = i,
+                index = j,
                 x = x,
                 y = y,
                 relativeX = relativePosition.x,

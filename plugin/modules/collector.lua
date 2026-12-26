@@ -5,8 +5,9 @@ local Tree = require("./modules/drafts/tree.lua")
 local Conduit = require("/modules/drafts/conduit.lua")
 local Fence = require("/modules/drafts/fence.lua")
 local Road = require("/modules/drafts/road.lua")
+local Zone = require("/modules/drafts/zone.lua")
 
-local ROAD_LEVELS = { 0, 1, 2, 3, 4, 5, 6 } -- 在发现如何获取有效道路层级之前先这样处理，默认收集6层
+local ROAD_LEVELS = { -2, -1, 0, 1, 2, 3, 4, 5, 6 } -- 收集地下隧道到常见高架层级
 
 --[[ 收集选区内草稿数据的函数，接受 coordinates = <table> 存储有选区坐标的表 (传入完整带有 head 和 body 的表)
 opts: 决定要被收集的草稿的类型，收集数据的程度等
@@ -28,9 +29,7 @@ function _M.collectDrafts(coordinates, opts)
         return
     end
 
-    -- 模块尚未完成，不收集他们的信息
-    opts.roads = false
-    opts.roadDecos = false
+    -- 保留原有 opts 开关控制（由调用方传入 roads / roadDecos）
 
     local drafts = { -- 格式 id@x.y = {}
         head = {     -- 一些元数据(选区坐标版本等)
@@ -89,17 +88,35 @@ function _M.collectDrafts(coordinates, opts)
         local x, y = coordinates.body[i].x + originX, coordinates.body[i].y + originY
         -- Log.info(string.format("Processing tile (%s, %s)", tostring(x), tostring(y)), Log.sources.COLLECTOR)
 
+        -- 区域
+        if opts.zones then
+            local zone, _ = Zone.get(x, y, { relativeOrigin = { x = originX, y = originY } })
+            
+            if not zone then
+                goto skip -- 跳过，因为游戏没有提供判断一个格子是否有区域的接口，因此返回值为假属于正常情况
+            end
+
+            local key = zone.id .. "@" .. tostring(zone.x) .. "." .. tostring(zone.y)
+
+            if not drafts.body.zones[key] then
+                drafts.body.zones[key] = zone
+                count("zones")
+            end
+        end
+
+        ::skip::
         -- 建筑
         if Tile.isBuilding(x, y) and opts.buildings then
             -- Log.info("Is a building", Log.sources.COLLECTOR)
             local stats, getInfo = Building.get(x, y, { relativeOrigin = { x = originX, y = originY } })
-            drafts.head.tileHasBuildingCount = drafts.head.tileHasBuildingCount + 1
 
             if not stats then
                 Log.warn(string.format("Failed to collect a building at (%s, %s), info: %s", x, y, getInfo),
                     Log.sources.COLLECTOR)
             else
                 local key = stats.id .. "@" .. tostring(stats.x) .. "." .. tostring(stats.y)
+                drafts.head.tileHasBuildingCount = drafts.head.tileHasBuildingCount + 1
+
                 if not drafts.body.buildings[key] then
                     drafts.body.buildings[key] = stats
                     count("buildings")
@@ -163,7 +180,8 @@ function _M.collectDrafts(coordinates, opts)
                     Log.sources.COLLECTOR)
             else
                 for i = 1, #stats do
-                    local key = stats[i].id .. "@" .. tostring(x) .. "." .. tostring(y) .. ":" .. tostring(stats[i].level)
+                    local key = stats[i].id ..
+                    "@" .. tostring(x) .. "." .. tostring(y) .. ":" .. tostring(stats[i].level)
                     if not drafts.body.wires[key] then
                         drafts.body.wires[key] = stats[i]
                         drafts.head.totalWires = drafts.head.totalWires + 1
@@ -256,7 +274,9 @@ function _M.collectDrafts(coordinates, opts)
                 if #stats > 0 then
                     for i = 1, #stats do
                         local key = stats[i].id ..
-                            "@" .. tostring(x) .. "." .. tostring(y) .. ":" .. tostring(stats[i].level)
+                            "@" .. tostring(x) .. "." .. tostring(y) ..
+                            ":" .. tostring(stats[i].level) ..
+                            "#" .. tostring(stats[i].index or i)
                         if not drafts.body.roadDecos[key] then
                             drafts.body.roadDecos[key] = stats[i]
                             count("roadDecos")
